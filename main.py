@@ -1,38 +1,50 @@
-"""The Alarm Clock's Funniest Excuse — make.fun one-liner entry (account B).
+"""The Alarm Clock's Funniest Excuse -- make.fun one-liner entry (account B: keen-panda-72).
 
-Writes the alarm clock's own excuse to /output/entry.txt.
-
-The line: the clock did ring — three times — but the owner hit snooze
-so hard the clock filed for early retirement. The clock is the victim
-here, with a personality and a grievance, and the punch lands inside
-the tight 100-character cap.
+The entry is one line spoken by the alarm clock itself, excusing the
+missed wake-up, written to entry.txt. The clock did its job -- it rang
+three times -- but the owner hit snooze so hard the clock filed for
+early retirement. The clock is the wronged employee here, not a broken
+gadget: it has a grievance, a union's worth of patience, and a punch
+that fits inside the tight 100-character cap.
 """
 
+from __future__ import annotations
+
 import os
+import sys
+from pathlib import Path
 
-LINE = "I rang three times. You hit snooze so hard I filed for early retirement."
-MAX_CHARS = 100
+ENTRY = "I rang three times. You hit snooze so hard I filed for early retirement."
+LIMIT = 100
 
 
-def main() -> None:
-    line = LINE.strip()
+def check(line: str) -> str:
+    """Return the entry line after enforcing the sealed gate."""
+    text = line.strip()
+    if not text:
+        raise ValueError("entry is empty")
+    if any(ch in text for ch in "\r\n"):
+        raise ValueError("entry must be a single line")
+    if len(text) > LIMIT:
+        raise ValueError(f"entry is {len(text)} chars, over the {LIMIT} limit")
+    return text
 
-    # Gate checks: non-empty, single line, within the 100-char limit.
-    if not line:
-        raise ValueError("entry line is empty")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry line must be a single line")
-    if len(line) > MAX_CHARS:
-        raise ValueError(f"entry line is {len(line)} chars, over the {MAX_CHARS} limit")
 
-    out_dir = os.getenv("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, "entry.txt")
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write(line)
+def write_entry(line: str) -> Path:
+    """Write the line to entry.txt in the make.fun output directory."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.txt"
+    target.write_text(line, encoding="utf-8")
+    return target
 
-    print(f"Wrote {out_path} ({len(line)} characters)")
+
+def main() -> int:
+    line = check(ENTRY)
+    target = write_entry(line)
+    print(f"wrote {target} ({len(line)} characters)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
